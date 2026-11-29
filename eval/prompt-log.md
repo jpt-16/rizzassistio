@@ -11,6 +11,8 @@ Target: >= 80% of conversations (was 16/20 on the first 20; now 32 scenarios, so
 | v4 | 2026-11-29 | Teen voice for replies; flirty + confident options required when she's engaged; "not just small talk" | 60/60 = 100% | 3/3 | not scored |
 | v5 | 2026-11-29 | The assistant itself (read/tip) speaks like an older-brother/best-friend coach to a teen guy, not an AI; no digs at her | 57/57 | 3/3 after fixing a brittle checker regex | not scored |
 | v6 | 2026-11-29 | Situation playbooks (flirting -> make her smile/blush via specific compliments and teasing; barely knows her -> stand-out opener; she's mad -> own it, no flirting; sad -> warm first). Eval set 20 -> 32 scenarios. Server keeps first 3 valid replies if model returns 4 | 96/96 = 100% | 3/3 | not scored (user scores) |
+| v7 | 2026-11-29 | "Stumped" mode: answer her latest message only, lines easy to tweak; bolder flirty option; plans stay public. Added scenario 33 (from user's reference video: DM heating up, she's in her room) | 99/99 | 3/3 | not scored |
+| v8 | 2026-11-29 | v7 still produced "come be bored with me" / "what're you up to in there?" on #33; banned come-over/room phrasing explicitly | 99/99 (3 runs) | 3/3 | not scored (user scores) |
 
 To log a new version: edit `prompt.js`, bump `PROMPT_VERSION`, run `npm run eval`,
 score the sheet in `eval/results/`, add a row here.

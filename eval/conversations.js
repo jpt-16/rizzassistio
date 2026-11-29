@@ -134,4 +134,9 @@ Her: you're dangerous` },
   { id: 32, category: 'she shares something personal', text: `Her: I didn't make the team
 Her: I know it's not a big deal but I was really counting on it
 Her: sorry for dumping this on you` },
+  // from the user's reference video: DM that's heating up, she says she's home
+  { id: 33, category: 'DM heating up', text: `Me: I'd rather make you blush in person
+Her: wyd?
+Me: just got home, you?
+Her: just chillin in my room wbu?` },
 ];
