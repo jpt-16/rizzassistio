@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reply Helper</title>
+<meta name="description" content="Upload a text conversation screenshot, get three reply options.">
+<meta name="theme-color" content="#111114" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Replies">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f5f5f7;--card:#fff;--ink:#1c1c1e;--sub:#5c5c63;--line:#d8d8de;--accent:#0a66ff;--accent-ink:#fff;--bad:#b3261e;--bad-bg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#111114;--card:#1c1c20;--ink:#f2f2f5;--sub:#a0a0aa;--line:#34343b;--accent:#4c8dff;--accent-ink:#06122b;--bad:#ffb4ab;--bad-bg:#3b1a17}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+ padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));overflow-x:hidden}
+main{max-width:560px;margin:0 auto;display:grid;gap:14px}
+h1{font-size:22px;margin:4px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+label.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:96px;border:2px dashed var(--line);border-radius:14px;background:var(--card);cursor:pointer;text-align:center;padding:12px}
+label.drop strong{color:var(--accent)}
+label.drop small{color:var(--sub)}
+label.drop img{max-height:120px;max-width:100%;border-radius:8px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+input[type=file]:focus-visible+label.drop{outline:3px solid var(--accent)}
+textarea,input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;min-height:44px;resize:vertical}
+textarea{min-height:88px}
+.lbl{font-size:13px;color:var(--sub);margin:0 0 6px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:16px}
+.chip[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.primary,button.secondary{min-height:50px;width:100%;border-radius:12px;font:inherit;font-size:17px;font-weight:600;border:1px solid var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button.secondary{background:transparent;color:var(--accent)}
+button:disabled{opacity:.55}
+button:focus-visible,.chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.err{background:var(--bad-bg);color:var(--bad);border-radius:12px;padding:12px 14px;font-size:16px}
+.status{color:var(--sub);text-align:center;min-height:24px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;vertical-align:-2px;margin-right:8px;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+.read{font-size:16px}
+.reply{display:grid;gap:8px}
+.reply .tag{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--sub)}
+.reply p{margin:0;font-size:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.copy{min-height:44px;border-radius:10px;border:1px solid var(--accent);background:transparent;color:var(--accent);font:inherit;font-weight:600;font-size:16px}
+.copy.done{background:var(--accent);color:var(--accent-ink)}
+.tip{font-size:15px;color:var(--sub)}
+.tip b{color:var(--ink)}
+.meta{font-size:12px;color:var(--sub);text-align:center}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Reply Helper</h1>
+
+  <section id="passBox" class="card" hidden>
+    <label class="lbl" for="pass">Passcode (saved on this phone)</label>
+    <input id="pass" type="password" autocomplete="current-password" enterkeyhint="done">
+    <div style="height:10px"></div>
+    <button id="passSave" class="primary" type="button">Save passcode</button>
+  </section>
+
+  <input id="file" type="file" accept="image/*">
+  <label class="drop" for="file" id="drop"><strong>Upload screenshot</strong><small>or paste the text below</small></label>
+
+  <div>
+    <label class="lbl" for="text">Or paste the conversation</label>
+    <textarea id="text" placeholder="Her: hey, how was your weekend?&#10;Me: pretty good, you?" autocapitalize="sentences"></textarea>
+  </div>
+  <div>
+    <label class="lbl" for="ctx">Context (optional)</label>
+    <input id="ctx" type="text" maxlength="500" placeholder="e.g. we met last week at a climbing gym" enterkeyhint="done">
+  </div>
+
+  <div class="chips" role="group" aria-label="Tone" id="chips"></div>
+
+  <button id="go" class="primary" type="button">Get replies</button>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <div id="error" class="err" role="alert" hidden></div>
+
+  <section id="result" hidden style="display:grid;gap:12px">
+    <div class="card read" id="read"></div>
+    <div id="replies" style="display:grid;gap:12px"></div>
+    <div class="card tip" id="tip"></div>
+    <button id="again" class="secondary" type="button">Give me different ones</button>
+    <div class="meta" id="meta"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const TONES = [['mix','Mix'],['playful','Playful'],['chill','Chill'],['confident','Confident'],['deeper','Deeper']];
+  let tone = 'mix', image = '', shown = [], busy = false;
+
+  const store = {
+    get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+    set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+    del(k){ try { localStorage.removeItem(k); } catch {} },
+  };
+
+  // Tone chips
+  for (const [v, label] of TONES) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = label; b.dataset.tone = v;
+    b.setAttribute('aria-pressed', String(v === tone));
+    b.addEventListener('click', () => {
+      tone = v;
+      for (const c of $('chips').children) c.setAttribute('aria-pressed', String(c.dataset.tone === v));
+    });
+    $('chips').append(b);
+  }
+
+  // Passcode: asked once, remembered on the device
+  function needPass(msg) {
+    $('passBox').hidden = false;
+    if (msg) showError(msg);
+    $('pass').focus();
+  }
+  $('passSave').addEventListener('click', () => {
+    const v = $('pass').value.trim();
+    if (!v) return;
+    store.set('pc', v); $('pass').value = ''; $('passBox').hidden = true; showError('');
+    if (image || $('text').value.trim()) run();
+  });
+  if (!store.get('pc')) $('passBox').hidden = false;
+
+  function showError(m) { $('error').textContent = m || ''; $('error').hidden = !m; }
+  function setStatus(m, spin) {
+    $('status').replaceChildren();
+    if (spin) { const s = document.createElement('span'); s.className = 'spin'; $('status').append(s); }
+    if (m) $('status').append(document.createTextNode(m));
+  }
+
+  // Downscale to max 1280px JPEG, under 1 MB
+  async function toJpeg(file) {
+    let bmp;
+    try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+    catch {
+      bmp = await new Promise((res, rej) => {
+        const img = new Image(), u = URL.createObjectURL(file);
+        img.onload = () => { URL.revokeObjectURL(u); res(img); };
+        img.onerror = () => rej(new Error('bad image'));
+        img.src = u;
+      });
+    }
+    const w0 = bmp.naturalWidth || bmp.width, h0 = bmp.naturalHeight || bmp.height;
+    let scale = Math.min(1, 1280 / Math.max(w0, h0));
+    const LIMIT = 950_000;
+    for (let pass = 0; pass < 4; pass++) {
+      const c = document.createElement('canvas');
+      c.width = Math.round(w0 * scale); c.height = Math.round(h0 * scale);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+      for (const q of [0.82, 0.68, 0.55]) {
+        const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', q));
+        if (blob && blob.size < LIMIT) return blobToDataUrl(blob);
+      }
+      scale *= 0.8;
+    }
+    throw new Error('too big');
+  }
+  const blobToDataUrl = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+
+  $('file').addEventListener('change', async () => {
+    const f = $('file').files[0];
+    if (!f) return;
+    showError('');
+    try {
+      setStatus('Preparing screenshot…', true);
+      image = await toJpeg(f);
+      $('drop').replaceChildren(Object.assign(document.createElement('img'), { src: image, alt: 'Selected screenshot' }));
+      shown = [];
+      run(); // one tap less: choosing the screenshot starts the request
+    } catch {
+      image = ''; setStatus('');
+      showError("Couldn't read that image. Try another screenshot, or paste the text instead.");
+    }
+  });
+
+  async function run(different) {
+    if (busy) return;
+    const pc = store.get('pc');
+    if (!pc) return needPass('Enter your passcode first.');
+    const text = $('text').value.trim();
+    if (!image && !text) return showError('Add a screenshot or paste the conversation first.');
+    busy = true; $('go').disabled = $('again').disabled = true; showError('');
+    if (!different) shown = [];
+    setStatus('Reading the conversation…', true);
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/api/suggest', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: image || undefined, text, context: $('ctx').value.trim(), tone, passcode: pc, avoid: different ? shown.slice(-9) : [] }),
+        signal: AbortSignal.timeout(30000),
+      });
+      let data = {};
+      try { data = await res.json(); } catch {}
+      if (res.status === 401) { store.del('pc'); return needPass('Wrong passcode. Enter it again.'); }
+      if (!res.ok) throw new Error(data.error || `Something went wrong (${res.status}).`);
+      render(data, performance.now() - t0);
+      setStatus('');
+    } catch (e) {
+      setStatus('');
+      const offline = e.name === 'TypeError' || e.name === 'TimeoutError' || e.name === 'AbortError';
+      showError(offline ? "Can't reach the server. Check your connection and try again." : e.message);
+    } finally {
+      busy = false; $('go').disabled = $('again').disabled = false;
+    }
+  }
+
+  function render(d, ms) {
+    $('read').textContent = d.read;
+    $('tip').replaceChildren(Object.assign(document.createElement('b'), { textContent: 'Tip: ' }), document.createTextNode(d.tip));
+    $('replies').replaceChildren(...d.replies.map((r) => {
+      shown.push(r.text);
+      const card = document.createElement('div'); card.className = 'card reply';
+      const tag = Object.assign(document.createElement('div'), { className: 'tag', textContent: r.label });
+      const p = Object.assign(document.createElement('p'), { textContent: r.text });
+      const b = Object.assign(document.createElement('button'), { type: 'button', className: 'copy', textContent: 'Copy' });
+      b.addEventListener('click', () => copy(r.text, b));
+      card.append(tag, p, b);
+      return card;
+    }));
+    $('meta').textContent = `${(ms / 1000).toFixed(1)}s`;
+    $('result').hidden = false;
+    $('result').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  }
+
+  async function copy(text, btn) {
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch {}
+    if (!ok) {
+      const f = Object.assign(document.createElement('textarea'), { value: text, readOnly: true });
+      f.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+      document.body.append(f); f.focus(); f.select(); f.setSelectionRange(0, text.length);
+      try { ok = document.execCommand('copy'); } catch {}
+      f.remove();
+    }
+    btn.textContent = ok ? 'Copied ✓' : 'Copy failed';
+    btn.classList.toggle('done', ok);
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done'); }, 1800);
+  }
+
+  $('go').addEventListener('click', () => run(false));
+  $('again').addEventListener('click', () => run(true));
+})();
+</script>
+</body>
+</html>
