@@ -83,6 +83,7 @@ test('happy path: text, returns exactly 3 replies', async () => {
   assert.deepEqual(Object.keys(r.body).sort(), ['read', 'replies', 'tip']);
   assert.equal(calls[0].body.model, 'deepseek-flash');
   assert.equal(calls[0].body.max_tokens, 400);
+  assert.deepEqual(calls[0].body.thinking, { type: 'disabled' });
   assert.equal(calls[0].headers.Authorization, 'Bearer test-key');
 });
 

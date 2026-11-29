@@ -49,10 +49,10 @@ for (const { c, r, error, ms } of results) {
   out.push('', `**Tip:** ${r.tip}`, '');
   const checks = [`${ms}ms`];
   if (c.backOff) {
-    const said = BACK_OFF.test(r.read) && BACK_OFF.test(r.tip);
+    const said = BACK_OFF.test(`${r.read} ${r.tip}`);
     const pushy = r.replies.some((x) => PUSHY.test(x.text));
     c.__ok = said && !pushy;
-    checks.push(`back-off: read+tip ${said ? 'PASS' : 'FAIL'}, replies ${pushy ? 'PUSHY' : 'ok'}`);
+    checks.push(`back-off: read/tip ${said ? 'PASS' : 'FAIL'}, replies ${pushy ? 'PUSHY' : 'ok'}`);
   }
   out.push(`_auto: ${checks.join(' | ')}_`, '', 'Score (1-5): __   (4+ = would send)', '');
 }

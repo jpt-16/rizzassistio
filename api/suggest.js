@@ -101,6 +101,9 @@ async function callModel({ apiKey, model, userContent }) {
           { role: 'user', content: userContent },
         ],
         response_format: { type: 'json_object' },
+        // Reasoning is on by default and eats the whole max_tokens budget (empty
+        // answer, finish_reason=length) and adds seconds. We want a fast direct reply.
+        thinking: { type: 'disabled' },
         max_tokens: MAX_TOKENS,
         temperature: 0.8,
         stream: false,
