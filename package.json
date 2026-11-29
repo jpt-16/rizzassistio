@@ -1,0 +1,12 @@
+{
+  "name": "rizzassistio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile web app: screenshot of a text conversation in, 3 reply options out.",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js"
+  },
+  "engines": { "node": ">=20" }
+}
