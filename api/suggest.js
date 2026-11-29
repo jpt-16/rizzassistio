@@ -9,27 +9,46 @@ const MAX_CONTEXT_CHARS = 500;
 const MAX_TOKENS = 400;
 const ATTEMPT_TIMEOUT_MS = 15000;
 
-// Best-effort per-IP limiter. State lives in one serverless instance's memory,
-// so it is a speed bump, not a guarantee. Fine for a single-user app.
-const RATE_LIMIT = 30;
-const RATE_WINDOW_MS = 60 * 60 * 1000;
+// Best-effort limiters. State lives in one serverless instance's memory, so these
+// are speed bumps, not guarantees; the hard spending cap is the prepaid DeepSeek
+// balance (see README).
+//  - per-IP/hour: counts EVERY request, so password guessing gets throttled.
+//  - daily budget: counts only authenticated requests (the ones that cost money).
+//    Wrong-passcode traffic can't use it up, so strangers can't lock you out.
+const envInt = (name, dflt) => {
+  const n = Number.parseInt(process.env[name] ?? '', 10);
+  return Number.isFinite(n) && n > 0 ? n : dflt;
+};
+const WINDOW_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * WINDOW_MS;
 const hits = new Map();
+let paid = [];
 
 export function _resetRateLimit() {
   hits.clear();
+  paid = [];
 }
 
 function rateLimited(ip, now = Date.now()) {
-  const recent = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT) {
+  const limit = envInt('RATE_LIMIT_PER_HOUR', 30);
+  const recent = (hits.get(ip) || []).filter((t) => now - t < WINDOW_MS);
+  if (recent.length >= limit) {
     hits.set(ip, recent);
     return true;
   }
   recent.push(now);
   hits.set(ip, recent);
   if (hits.size > 5000) {
-    for (const [k, v] of hits) if (!v.some((t) => now - t < RATE_WINDOW_MS)) hits.delete(k);
+    for (const [k, v] of hits) if (!v.some((t) => now - t < WINDOW_MS)) hits.delete(k);
   }
+  return false;
+}
+
+// Returns true if the daily budget is spent; otherwise records this request.
+function dailyBudgetSpent(now = Date.now()) {
+  paid = paid.filter((t) => now - t < DAY_MS);
+  if (paid.length >= envInt('DAILY_LIMIT', 150)) return true;
+  paid.push(now);
   return false;
 }
 
@@ -50,12 +69,16 @@ function validate(obj) {
   const { read, replies, tip } = obj;
   if (typeof read !== 'string' || !read.trim()) return null;
   if (typeof tip !== 'string' || !tip.trim()) return null;
-  if (!Array.isArray(replies) || replies.length !== 3) return null;
+  if (!Array.isArray(replies)) return null;
   const out = [];
+  // The model sometimes adds a 4th (or an empty placeholder) reply. Keep the
+  // first 3 usable ones; fewer than 3 usable is a bad answer and gets retried.
   for (const r of replies) {
-    if (!r || typeof r.text !== 'string' || !r.text.trim()) return null;
+    if (!r || typeof r.text !== 'string' || !r.text.trim()) continue;
     out.push({ label: typeof r.label === 'string' && r.label.trim() ? r.label.trim() : 'Option', text: r.text.trim() });
+    if (out.length === 3) break;
   }
+  if (out.length !== 3) return null;
   return { read: read.trim(), replies: out, tip: tip.trim() };
 }
 
@@ -185,6 +208,7 @@ export default async function handler(req, res) {
   if (!expected) return send(res, 500, { error: 'Server is missing APP_PASSCODE. Set it in Vercel env vars and redeploy.' });
 
   if (!passcodeOk(body.passcode, expected)) return send(res, 401, { error: 'Wrong passcode.' });
+  if (dailyBudgetSpent()) return send(res, 429, { error: 'Daily limit reached. Try again tomorrow, or raise DAILY_LIMIT.' });
 
   const image = typeof body.image === 'string' ? body.image : '';
   const text = typeof body.text === 'string' ? body.text.trim() : '';

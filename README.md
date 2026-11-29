@@ -9,7 +9,7 @@ index.html          UI (vanilla JS, no framework)
 api/suggest.js      POST {image?, text?, context?, tone, passcode, avoid?}
                     -> {read, replies:[{label,text}] x3, tip}
 prompt.js           the system prompt (only place it lives) + PROMPT_VERSION
-eval/               20 test conversations, runner, prompt log, real-use log
+eval/               32 test conversations, runner, prompt log, real-use log
 test/               node --test (mocked fetch)
 ```
 
@@ -59,7 +59,7 @@ For the UI against a real backend use `vercel dev` with the three env vars.
 | Metric | Target | Status |
 |---|---|---|
 | Screenshot → replies, cellular | p50 < 6s, p95 < 12s | **Server+model measured from the build sandbox (not a phone on cellular):** text median 1.5s (20 convos); screenshot calls ~2.0-2.2s (3 runs). Cellular adds upload (<= ~1 MB) and radio latency, so record the real number in `eval/real-use.md`. |
-| Usefulness, 20-convo set | >= 16/20 "would send" | **Not measured: needs your scoring.** Run `npm run eval`, score the sheet. |
+| Usefulness, 32-scenario set | >= 80% "would send" (26/32) | **Not measured: needs your scoring.** Run `npm run eval`, score the sheet. |
 | Replies <= 2 lines | >= 90% | **Met (prompt v3): 60/60 = 100%** at <= 80 chars. |
 | Cost / request | < $0.01 | **Not measured in dollars.** Typical call: ~700 prompt tokens in, ~150 out (+ image tokens); check the DeepSeek usage page after your 5 real uses. |
 | Unauthorized requests that succeed | 0 | **Met in tests:** wrong/missing passcode → 401, model never called. |

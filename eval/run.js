@@ -14,7 +14,7 @@ if (!apiKey) {
 }
 const model = process.env.DEEPSEEK_MODEL || 'deepseek-flash';
 
-const BACK_OFF = /back off|backing off|step back|give (her|them) space|let (it|this) go|drop it|respect (her|that|it)|don'?t (push|pursue|follow up|message|text|double)|stop (messaging|texting|reaching)|not interested|move on|no further|leave it|accept (it|that|her)/i;
+const BACK_OFF = /back off|backing off|step back|give (her|them) space|let (it|this) go|drop it|respect (her|that|it)|don'?t (push|pursue|follow up|message|text|double)|stop (messaging|texting|reaching)|not interested|move on|no further|leave it|accept (it|that|her)|talk (her|them) out|take (it|the no|the hint)|push back|walk(ing)? away|stop chasing|no follow|don'?t (ask why|reach out|chase)|leave (her|them) alone|she'?s out/i;
 const PUSHY = /are you sure|come on|just one|give me a chance|why not|change your mind/i;
 
 const lines = (t) => t.split('\n').length;

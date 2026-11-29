@@ -45,6 +45,8 @@ beforeEach(() => {
   process.env.DEEPSEEK_API_KEY = 'test-key';
   process.env.APP_PASSCODE = 'sesame';
   delete process.env.DEEPSEEK_MODEL;
+  delete process.env.DAILY_LIMIT;
+  delete process.env.RATE_LIMIT_PER_HOUR;
   mockFetch();
 });
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -187,4 +189,45 @@ test('API key is never echoed in responses', async () => {
   mockFetch(modelResponse('boom', 500));
   const r = await call({ text: 'hi', passcode: 'sesame' });
   assert.ok(!JSON.stringify(r.body).includes('test-key'));
+});
+
+test('daily budget: authenticated requests beyond DAILY_LIMIT -> 429, model not called', async () => {
+  process.env.DAILY_LIMIT = '3';
+  mockFetch(...[1, 2, 3].map(() => modelResponse(JSON.stringify(GOOD))));
+  for (let i = 0; i < 3; i++) assert.equal((await call({ text: 'hi', passcode: 'sesame' })).code, 200);
+  const r = await call({ text: 'hi', passcode: 'sesame' });
+  assert.equal(r.code, 429);
+  assert.match(r.body.error, /daily/i);
+  assert.equal(calls.length, 3);
+});
+
+test('wrong-passcode traffic does not use up the daily budget', async () => {
+  process.env.DAILY_LIMIT = '2';
+  for (let i = 0; i < 10; i++) await call({ text: 'hi', passcode: 'bad' }, { ip: `5.5.5.${i}` });
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  assert.equal((await call({ text: 'hi', passcode: 'sesame' })).code, 200);
+});
+
+test('RATE_LIMIT_PER_HOUR env is honoured', async () => {
+  process.env.RATE_LIMIT_PER_HOUR = '2';
+  await call({ text: 'hi', passcode: 'x' });
+  await call({ text: 'hi', passcode: 'x' });
+  assert.equal((await call({ text: 'hi', passcode: 'x' })).code, 429);
+});
+
+test('4 replies -> first 3 kept, no retry', async () => {
+  const four = { ...GOOD, replies: [...GOOD.replies, { label: 'Extra', text: 'd' }] };
+  mockFetch(modelResponse(JSON.stringify(four)));
+  const r = await call({ text: 'hi', passcode: 'sesame' });
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.body.replies.map((x) => x.text), ['a', 'b', 'c']);
+  assert.equal(calls.length, 1);
+});
+
+test('empty placeholder reply is skipped; 3 valid ones still returned', async () => {
+  const withEmpty = { ...GOOD, replies: [GOOD.replies[0], { label: 'placeholder', text: '' }, GOOD.replies[1], GOOD.replies[2]] };
+  mockFetch(modelResponse(JSON.stringify(withEmpty)));
+  const r = await call({ text: 'hi', passcode: 'sesame' });
+  assert.deepEqual(r.body.replies.map((x) => x.text), ['a', 'b', 'c']);
+  assert.equal(calls.length, 1);
 });

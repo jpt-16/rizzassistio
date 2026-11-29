@@ -92,4 +92,46 @@ Me: crazy ending right
 Her: yep
 Me: who were you rooting for
 Her: lakers` },
+  // she's mad / upset (he should own it, not joke it away, not flirt)
+  { id: 21, category: 'she is mad', text: `Her: you said you'd be there at 8
+Her: I waited 40 minutes by myself like an idiot
+Me: omg I'm so sorry I totally lost track of time
+Her: yeah. whatever` },
+  { id: 22, category: 'she is mad', text: `Her: so you told Maddie what I said about Jordan??
+Her: I told you that in confidence
+Me: I didn't think it was a big deal, I only said it to her
+Her: wow. ok` },
+  { id: 23, category: 'she is mad', text: `Her: don't text me right now, I'm honestly so annoyed
+Me: what did I do?
+Her: you really don't know? think about it` },
+  // barely know her: needs something to catch her eye
+  { id: 24, category: 'barely know her', text: `Her: (replied to your story) lol is that your dog??
+Her: he looks like he's plotting something` },
+  { id: 25, category: 'barely know her', text: `Me: hey, you're in my chem class right? the one who corrected the teacher about the mole thing
+Her: omg yes 😂 I'm still embarrassed
+Her: who is this lol` },
+  { id: 26, category: 'barely know her', text: `Her: haha thanks for the notes yesterday
+Me: np
+Her: you're kinda quiet in class, I didn't know you could be funny` },
+  // flirting hard / blush moments
+  { id: 27, category: 'flirting hard', text: `Her: ok but why do you always know what to say 😭
+Her: it's actually kind of annoying
+Her: I was gonna be mad at you and now I'm smiling at my phone` },
+  { id: 28, category: 'flirting hard', text: `Me: you coming to the game friday?
+Her: maybe. depends who's going
+Her: are you going 👀` },
+  { id: 29, category: 'flirting hard', text: `Her: send me a pic of your new haircut
+Her: I need to see if Tyler was lying
+Her: he said it looks "different"` },
+  // other situations
+  { id: 30, category: 'left on read / slow', text: `Me: hey! how was the dance recital?
+Me: did you nail it
+Me: (2 days later) hope it went well!
+Her: omg sorry!! it was SO good, I didn't even look at my phone all weekend` },
+  { id: 31, category: 'she compliments him', text: `Her: ok you actually made me laugh out loud in the library
+Her: people looked at me
+Her: you're dangerous` },
+  { id: 32, category: 'she shares something personal', text: `Her: I didn't make the team
+Her: I know it's not a big deal but I was really counting on it
+Her: sorry for dumping this on you` },
 ];
