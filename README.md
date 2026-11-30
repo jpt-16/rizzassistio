@@ -32,6 +32,8 @@ console has a separate "spending limit" setting; if it does, set it there.
 The app adds its own guards: `max_tokens` 400, 2 MB request cap, 1 MB image
 cap, 30 requests/hour/IP.
 
+- **One tap from any chat (iOS Shortcut):** see `docs/shortcut.md`.
+
 ## Run locally
 
 ```bash
