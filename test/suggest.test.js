@@ -12,6 +12,7 @@ const GOOD = {
   tip: 'Keep it light.',
 };
 const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+const PNG = 'data:image/jpeg;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGBgAAAABQABh6FO1AAAAABJRU5ErkJggg==';
 const realFetch = globalThis.fetch;
 let calls;
 
@@ -102,6 +103,33 @@ test('image is sent as base64 data URL image_url part', async () => {
   assert.equal(r.code, 200);
   const parts = calls[0].body.messages[1].content;
   assert.equal(parts.find((p) => p.type === 'image_url').image_url.url, IMG);
+});
+
+test('base64 with line breaks is cleaned before sending', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  const r = await call({ image: 'data:image/jpeg;base64,/9j/4AAQ\nSkZJRg==\n', passcode: 'sesame' });
+  assert.equal(r.code, 200);
+  assert.equal(calls[0].body.messages[1].content[1].image_url.url, 'data:image/jpeg;base64,/9j/4AAQSkZJRg==');
+});
+
+test('wrong mime label is corrected from the real bytes (png labelled jpeg)', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  await call({ image: PNG, passcode: 'sesame' });
+  assert.match(calls[0].body.messages[1].content[1].image_url.url, /^data:image\/png;base64,/);
+});
+
+test('HEIC screenshot -> 400 telling user to convert to JPEG', async () => {
+  const heic = 'data:image/jpeg;base64,' + Buffer.from([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63, 0, 0, 0, 0]).toString('base64');
+  const r = await call({ image: heic, passcode: 'sesame' });
+  assert.equal(r.code, 400);
+  assert.match(r.body.error, /JPEG/);
+});
+
+test('model fails to decode the image -> clear 422, not "does not accept images"', async () => {
+  mockFetch(modelResponse('{"error":{"message":"Failed to decode image: invalid base64"}}', 400));
+  const r = await call({ image: IMG, passcode: 'sesame' });
+  assert.equal(r.code, 422);
+  assert.match(r.body.error, /could not read/i);
 });
 
 test('rejects non data-URL image and oversized image', async () => {

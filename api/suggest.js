@@ -102,6 +102,23 @@ function parseModelJson(content) {
   }
 }
 
+// Shortcuts' Base64 Encode can leave line breaks in, and the data-URL label may
+// not match the real bytes. Clean both so the model gets a valid image.
+export function normalizeImage(dataUrl) {
+  const m = /^data:image\/[a-z+.-]+;base64,([\s\S]*)$/i.exec(dataUrl);
+  if (!m) return { error: 'Image must be a base64 data URL (jpeg, png or webp).' };
+  const b64 = m[1].replace(/\s+/g, '');
+  if (!b64 || /[^A-Za-z0-9+/=]/.test(b64)) return { error: 'The screenshot data is not valid base64. In the Shortcut, set Base64 Encode > Line Breaks to None.' };
+  const head = Buffer.from(b64.slice(0, 64), 'base64');
+  let mime = null;
+  if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) mime = 'jpeg';
+  else if (head.subarray(0, 4).toString('hex') === '89504e47') mime = 'png';
+  else if (head.subarray(0, 4).toString() === 'RIFF' && head.subarray(8, 12).toString() === 'WEBP') mime = 'webp';
+  else if (head.subarray(4, 8).toString() === 'ftyp') return { error: 'The screenshot is HEIC. In the Shortcut, set Convert Image to JPEG.' };
+  if (!mime) return { error: 'Could not recognise the image format. In the Shortcut, set Convert Image to JPEG.' };
+  return { url: `data:image/${mime};base64,${b64}` };
+}
+
 class HttpError extends Error {
   constructor(status, message) {
     super(message);
@@ -141,9 +158,15 @@ async function callModel({ apiKey, model, userContent }) {
     try {
       detail = (await res.text()).slice(0, 500);
     } catch {}
+    console.log(JSON.stringify({ at: 'upstream', status: res.status, detail: detail.replace(/data:image[^"\s]*/g, '[img]').slice(0, 300) }));
     const hasImage = Array.isArray(userContent) && userContent.some((p) => p.type === 'image_url');
-    if (hasImage && (res.status === 400 || res.status === 415 || res.status === 422) && IMAGE_REJECT_RE.test(detail)) {
-      throw new HttpError(422, 'The model does not accept images. Paste the conversation text instead.');
+    if (hasImage && (res.status === 400 || res.status === 415 || res.status === 422)) {
+      if (/decode|corrupt|invalid.*(image|base64)|base64|too small|too large|dimension|resolution|size/i.test(detail)) {
+        throw new HttpError(422, 'The model could not read that screenshot. Try again, or paste the conversation text instead.');
+      }
+      if (IMAGE_REJECT_RE.test(detail)) {
+        throw new HttpError(422, 'The model does not accept images. Paste the conversation text instead.');
+      }
     }
     if (res.status === 401 || res.status === 403) throw new HttpError(502, 'DeepSeek rejected the API key. Check DEEPSEEK_API_KEY.');
     if (res.status === 402) throw new HttpError(502, 'DeepSeek account has no balance or hit its spending limit.');
@@ -219,8 +242,13 @@ export default async function handler(req, res) {
   const text = typeof body.text === 'string' ? body.text.trim() : '';
   const context = typeof body.context === 'string' ? body.context.trim().slice(0, MAX_CONTEXT_CHARS) : '';
   if (!image && !text) return send(res, 400, { error: 'Add a screenshot or paste the conversation.' });
-  if (image && !/^data:image\/(jpeg|png|webp);base64,/.test(image)) return send(res, 400, { error: 'Image must be a base64 data URL (jpeg, png or webp).' });
   if (image.length > MAX_IMAGE_CHARS) return send(res, 413, { error: 'Image too large (1 MB max after resize).' });
+  let cleanImage = '';
+  if (image) {
+    const n = normalizeImage(image);
+    if (n.error) return send(res, 400, { error: n.error });
+    cleanImage = n.url;
+  }
   if (text.length > MAX_TEXT_CHARS) return send(res, 413, { error: 'Pasted text too long.' });
 
   const tone = Object.hasOwn(TONES, body.tone) ? body.tone : 'mix';
@@ -232,7 +260,7 @@ export default async function handler(req, res) {
     const result = await generate({
       apiKey,
       model: process.env.DEEPSEEK_MODEL || 'deepseek-flash',
-      image: image || undefined,
+      image: cleanImage || undefined,
       text,
       context,
       tone,
