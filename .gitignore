@@ -4,3 +4,10 @@ node_modules/
 .vercel/
 eval/results/
 *.log
+
+# iOS
+ios/Shared/Config.swift
+xcuserdata/
+DerivedData/
+*.xcuserstate
+.DS_Store

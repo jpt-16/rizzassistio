@@ -255,6 +255,7 @@ export default async function handler(req, res) {
       tone: q.get('tone') ?? undefined,
       format: q.get('format') ?? undefined,
       context: q.get('context') ?? undefined,
+      avoid: q.getAll('avoid'),
     };
   } else {
     body = req.body;

@@ -331,3 +331,12 @@ test('raw upload works when served as application/octet-stream', async () => {
   const r = await callRaw(JPG, { headers: { 'x-passcode': 'sesame', 'content-type': 'application/octet-stream' } });
   assert.equal(r.code, 200);
 });
+
+test('raw upload: repeated ?avoid= params reach the model ("different ones")', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  const r = await callRaw(JPG, { headers: { 'x-passcode': 'sesame' }, url: '/api/suggest?tone=mix&avoid=first%20reply&avoid=second%20reply' });
+  assert.equal(r.code, 200);
+  const text = calls[0].body.messages[1].content[0].text;
+  assert.match(text, /first reply/);
+  assert.match(text, /second reply/);
+});
