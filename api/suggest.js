@@ -180,6 +180,8 @@ async function callModel({ apiKey, model, userContent }) {
   } catch {
     return null;
   }
+  // Token usage per call, so real cost can be read from the logs (no content).
+  if (data?.usage) console.log(JSON.stringify({ at: 'usage', in: data.usage.prompt_tokens, out: data.usage.completion_tokens, cached: data.usage.prompt_cache_hit_tokens, image: Array.isArray(userContent) }));
   return parseModelJson(data?.choices?.[0]?.message?.content);
 }
 
