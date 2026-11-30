@@ -11,9 +11,9 @@ different on your iOS version, tell me which one and I'll adjust.
 
 Name it **Rizz**. Add these actions in order:
 
-1. **Take Screenshot**
-2. **Resize Image** → Width `1280`, Height `Auto`
-3. **Convert Image** → to **JPEG**, quality medium
+1. **Get Latest Photos** → Count `1` (the iOS "Take Screenshot" action often returns nothing when a Shortcut is started by Back Tap, so you take the screenshot yourself first and the Shortcut grabs it). First run asks for Photos access: Allow Full Access.
+2. **Resize Image** → Width `700`, Height `Auto` (input must be the Photos result)
+3. **Convert Image** → to **JPEG**, quality low/medium
 4. **Base64 Encode** → set **Line Breaks: None**
 5. **Text** → `data:image/jpeg;base64,` followed by the *Base64 Encoded* variable (one line, no spaces)
 6. **Get Contents of URL**
@@ -37,7 +37,7 @@ Tip: if you get an error, add **Show Result** after step 6 to see the API's mess
 Settings → Accessibility → Touch → **Back Tap** → Double Tap (or Triple Tap) → pick **Rizz**.
 Or: Settings → Action Button → Shortcut → **Rizz** (iPhone 15 Pro and newer).
 
-Now in any chat: double-tap the back of the phone, wait ~2-3s, pick a reply, paste.
+Now in any chat: take a screenshot (side button + Volume Up), wait a second for it to save, double-tap the back of the phone, wait ~2-3s, pick a reply, paste.
 
 ## Notes
 
