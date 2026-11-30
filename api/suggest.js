@@ -175,11 +175,16 @@ export async function generate({ apiKey, model, image, text, context, tone, avoi
   throw new HttpError(502, 'The model returned an unreadable answer twice. Try again.');
 }
 
+// One line per request so Vercel's runtime logs show what the server saw.
+// Never logs message text, images or the passcode.
+let reqInfo = { bytes: 0, started: 0 };
 function send(res, status, body) {
+  console.log(JSON.stringify({ at: 'suggest', status, bytes: reqInfo.bytes, ms: Date.now() - reqInfo.started, error: body?.error }));
   res.status(status).json(body);
 }
 
 export default async function handler(req, res) {
+  reqInfo = { bytes: Number(req.headers?.['content-length'] || 0), started: Date.now() };
   res.setHeader?.('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.setHeader?.('Allow', 'POST');
