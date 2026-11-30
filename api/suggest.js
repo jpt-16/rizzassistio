@@ -233,6 +233,8 @@ export default async function handler(req, res) {
       tone,
       avoid,
     });
+    // format:"texts" adds a flat list of reply strings, handy for an iOS Shortcut menu.
+    if (body.format === 'texts') return send(res, 200, { ...result, texts: result.replies.map((r) => r.text) });
     return send(res, 200, result);
   } catch (e) {
     if (e instanceof HttpError) return send(res, e.status, { error: e.message });

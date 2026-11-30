@@ -231,3 +231,11 @@ test('empty placeholder reply is skipped; 3 valid ones still returned', async ()
   assert.deepEqual(r.body.replies.map((x) => x.text), ['a', 'b', 'c']);
   assert.equal(calls.length, 1);
 });
+
+test('format:"texts" adds a flat texts array; default response has none', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)), modelResponse(JSON.stringify(GOOD)));
+  const a = await call({ text: 'hi', format: 'texts', passcode: 'sesame' });
+  assert.deepEqual(a.body.texts, ['a', 'b', 'c']);
+  const b = await call({ text: 'hi', passcode: 'sesame' });
+  assert.equal(b.body.texts, undefined);
+});
