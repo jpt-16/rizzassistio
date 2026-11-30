@@ -108,7 +108,8 @@ export function normalizeImage(dataUrl) {
   const m = /^data:image\/[a-z+.-]+;base64,([\s\S]*)$/i.exec(dataUrl);
   if (!m) return { error: 'Image must be a base64 data URL (jpeg, png or webp).' };
   const b64 = m[1].replace(/\s+/g, '');
-  if (!b64 || /[^A-Za-z0-9+/=]/.test(b64)) return { error: 'The screenshot data is not valid base64. In the Shortcut, set Base64 Encode > Line Breaks to None.' };
+  if (!b64) return { error: 'The request had no screenshot data. In the Shortcut, the Base64 Encode step is producing nothing: check Take Screenshot, Resize Image, Convert Image and Base64 Encode feed into each other.' };
+  if (/[^A-Za-z0-9+/=]/.test(b64)) return { error: 'The screenshot data is not valid base64. In the Shortcut, set Base64 Encode > Line Breaks to None.' };
   const head = Buffer.from(b64.slice(0, 64), 'base64');
   let mime = null;
   if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) mime = 'jpeg';

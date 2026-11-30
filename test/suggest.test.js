@@ -267,3 +267,10 @@ test('format:"texts" adds a flat texts array; default response has none', async 
   const b = await call({ text: 'hi', passcode: 'sesame' });
   assert.equal(b.body.texts, undefined);
 });
+
+test('empty base64 (Shortcut chain produced nothing) -> 400 with a clear message, model not called', async () => {
+  const r = await call({ image: 'data:image/jpeg;base64,', passcode: 'sesame' });
+  assert.equal(r.code, 400);
+  assert.match(r.body.error, /no screenshot data/i);
+  assert.equal(calls.length, 0);
+});
