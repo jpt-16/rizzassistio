@@ -244,6 +244,8 @@ export default async function handler(req, res) {
     } catch (e) {
       return send(res, e.status || 400, { error: e.message });
     }
+    // First bytes (file magic) + content type: enough to diagnose a wrong upload, no user content.
+    console.log(JSON.stringify({ at: 'raw', ct: contentType, bytes: buf.length, head: buf.subarray(0, 12).toString('hex'), headText: buf.length < 40 ? buf.toString('latin1').replace(/[^\x20-\x7e]/g, '.') : undefined }));
     const q = new URL(req.url || '/', 'http://localhost').searchParams;
     body = {
       image: 'data:image/jpeg;base64,' + buf.toString('base64'),
