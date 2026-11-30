@@ -1,46 +1,45 @@
-# One-tap "scan the chat" with an iOS Shortcut
+# One-tap reply helper with an iOS Shortcut
 
-Not a keyboard (that needs a native app), but close: tap once, the shortcut
-screenshots whatever chat is on screen, asks the API, shows the 3 replies, and
-copies the one you pick. Then you paste it into the chat.
+Not a keyboard (that needs a native app), but close: screenshot a chat, double-tap
+the back of the phone, pick a reply, paste.
 
 I couldn't test this on an iPhone from the build sandbox. If a step looks
-different on your iOS version, tell me which one and I'll adjust.
+different on your iOS version, tell me which one.
 
-## Build it (Shortcuts app → + → New Shortcut)
+## Build it (Shortcuts app -> + -> Edit; ignore the "Describe a shortcut" box)
 
-Name it **Rizz**. Add these actions in order:
+Name it **Rizz**. Add exactly these 6 actions:
 
-1. **Get Latest Photos** → Count `1` (the iOS "Take Screenshot" action often returns nothing when a Shortcut is started by Back Tap, so you take the screenshot yourself first and the Shortcut grabs it). First run asks for Photos access: Allow Full Access.
-2. **Resize Image** → Width `700`, Height `Auto` (input must be the Photos result)
-3. **Convert Image** → to **JPEG**, quality low/medium
-4. **Base64 Encode** → set **Line Breaks: None**
-5. **Text** → `data:image/jpeg;base64,` followed by the *Base64 Encoded* variable (one line, no spaces)
-6. **Get Contents of URL**
-   - URL: `https://YOUR-APP.vercel.app/api/suggest`
-   - Method: **POST**, Request Body: **JSON**
-   - Add fields (all Text unless noted):
-     - `image` = the Text from step 5
-     - `passcode` = your APP_PASSCODE
-     - `tone` = `mix`
-     - `format` = `texts`
-7. **Get Dictionary Value** → key `texts` from *Contents of URL*
-8. **Choose from List** → input: the list from step 7 (prompt: "Pick one")
-9. **Copy to Clipboard** → *Chosen Item*
-10. (optional) **Show Notification** → "Copied"
+1. **Get Latest Photos** -> Count `1`. Allow Photos access when asked.
+   (The "Take Screenshot" action returns nothing when a Shortcut is started by
+   Back Tap, so you take the screenshot yourself first.)
+2. **Resize Image** -> Width `700`, Height `Auto` (input: the Photos from step 1)
+3. **Convert Image** -> to **JPEG**, quality low/medium (input: the Resized Image)
+4. **Get Contents of URL**
+   - URL: `https://YOUR-APP.vercel.app/api/suggest?tone=mix&format=texts`
+   - Method: **POST**
+   - Headers (tap to expand, **Add new header** twice):
+     - `Content-Type` = `image/jpeg`
+     - `X-Passcode` = your APP_PASSCODE
+   - Request Body: **File**, and pick the **Converted Image** variable
+5. **Get Dictionary Value** -> key `texts` from *Contents of URL*
+6. **Choose from List** -> then **Copy to Clipboard** (*Chosen Item*)
 
-Tip: if you get an error, add **Show Result** after step 6 to see the API's message
-(wrong passcode, daily limit, etc.).
+No Base64, no Text action, no JSON fields. Tone can be `mix`, `playful`, `chill`,
+`confident` or `deeper` in the URL.
 
-## Trigger it without opening the app
+If it errors, add **Show Content** right after step 4 to see the server's message.
 
-Settings → Accessibility → Touch → **Back Tap** → Double Tap (or Triple Tap) → pick **Rizz**.
-Or: Settings → Action Button → Shortcut → **Rizz** (iPhone 15 Pro and newer).
+## Use it
 
-Now in any chat: take a screenshot (side button + Volume Up), wait a second for it to save, double-tap the back of the phone, wait ~2-3s, pick a reply, paste.
+1. In any chat, take a screenshot (side button + Volume Up).
+2. Wait a second for it to save, then double-tap the back of the phone
+   (Settings -> Accessibility -> Touch -> Back Tap -> Double Tap -> Rizz).
+3. After ~2-3 s pick a reply from the list, then paste it into the chat.
 
 ## Notes
 
 - The passcode is stored inside the shortcut. Don't share the shortcut.
-- It uses the same limits as the app (30/hour per IP, 150/day).
-- The screenshot includes your whole screen. Crop mentally: the model reads only the chat, but anything else visible (notifications, other names) is sent to DeepSeek too.
+- Same limits as the app (30/hour per IP, 150/day).
+- The latest photo is used, so take the screenshot right before running it.
+- Anything visible in the screenshot (names, notifications) is sent to DeepSeek.

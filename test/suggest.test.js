@@ -274,3 +274,60 @@ test('empty base64 (Shortcut chain produced nothing) -> 400 with a clear message
   assert.match(r.body.error, /no screenshot data/i);
   assert.equal(calls.length, 0);
 });
+
+function callRaw(bytes, { headers = {}, url = '/api/suggest?tone=playful&format=texts', ip = '2.2.2.2' } = {}) {
+  const res = {
+    code: 0,
+    json(b) { this.body = b; return this; },
+    status(c) { this.code = c; return this; },
+    setHeader() {},
+  };
+  const chunks = Buffer.isBuffer(bytes) ? [bytes] : bytes;
+  const req = {
+    method: 'POST',
+    url,
+    headers: { 'x-forwarded-for': ip, 'content-type': 'image/jpeg', ...headers },
+    async *[Symbol.asyncIterator]() { for (const c of chunks) yield c; },
+  };
+  return handler(req, res).then(() => res);
+}
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1]);
+
+test('raw image upload: bytes become a data URL, tone/format come from the query', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  const r = await callRaw(JPG, { headers: { 'x-passcode': 'sesame' } });
+  assert.equal(r.code, 200);
+  assert.deepEqual(r.body.texts, ['a', 'b', 'c']);
+  const url = calls[0].body.messages[1].content[1].image_url.url;
+  assert.ok(url.startsWith('data:image/jpeg;base64,/9j/'));
+  assert.match(calls[0].body.messages[1].content[0].text, /Playful|teas/i);
+});
+
+test('raw upload: wrong or missing passcode -> 401, model not called', async () => {
+  assert.equal((await callRaw(JPG, { headers: { 'x-passcode': 'nope' } })).code, 401);
+  assert.equal((await callRaw(JPG)).code, 401);
+  assert.equal(calls.length, 0);
+});
+
+test('raw upload: empty body -> 400 no screenshot data', async () => {
+  const r = await callRaw(Buffer.alloc(0), { headers: { 'x-passcode': 'sesame' } });
+  assert.equal(r.code, 400);
+  assert.match(r.body.error, /no screenshot data/i);
+});
+
+test('raw upload: over 2 MB -> 413', async () => {
+  const big = [Buffer.alloc(1_500_000, 1), Buffer.alloc(1_000_000, 1)];
+  const r = await callRaw(big, { headers: { 'x-passcode': 'sesame' } });
+  assert.equal(r.code, 413);
+});
+
+test('raw upload: image over the ~1 MB cap -> 413', async () => {
+  const r = await callRaw(Buffer.concat([JPG, Buffer.alloc(1_200_000, 1)]), { headers: { 'x-passcode': 'sesame' } });
+  assert.equal(r.code, 413);
+});
+
+test('raw upload works when served as application/octet-stream', async () => {
+  mockFetch(modelResponse(JSON.stringify(GOOD)));
+  const r = await callRaw(JPG, { headers: { 'x-passcode': 'sesame', 'content-type': 'application/octet-stream' } });
+  assert.equal(r.code, 200);
+});

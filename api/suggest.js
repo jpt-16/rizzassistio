@@ -202,6 +202,19 @@ export async function generate({ apiKey, model, image, text, context, tone, avoi
 // One line per request so Vercel's runtime logs show what the server saw.
 // Never logs message text, images or the passcode.
 let reqInfo = { bytes: 0, started: 0 };
+// Raw upload path (iOS Shortcut "Request Body: File"): the image bytes are the
+// request body; passcode comes from the X-Passcode header, options from the query.
+async function readRaw(req, max) {
+  const chunks = [];
+  let n = 0;
+  for await (const c of req) {
+    n += c.length;
+    if (n > max) throw new HttpError(413, 'Request too large (2 MB max).');
+    chunks.push(c);
+  }
+  return Buffer.concat(chunks);
+}
+
 function send(res, status, body) {
   console.log(JSON.stringify({ at: 'suggest', status, bytes: reqInfo.bytes, ms: Date.now() - reqInfo.started, error: body?.error }));
   res.status(status).json(body);
@@ -220,16 +233,37 @@ export default async function handler(req, res) {
 
   if (rateLimited(clientIp(req))) return send(res, 429, { error: 'Too many requests. Try again later.' });
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    if (body.length > MAX_BODY_BYTES) return send(res, 413, { error: 'Request too large (2 MB max).' });
+  const contentType = String(req.headers?.['content-type'] || '').toLowerCase();
+  const isRaw = contentType.startsWith('image/') || contentType.startsWith('application/octet-stream');
+  let body;
+  if (isRaw) {
+    // Don't touch req.body here: reading the stream ourselves keeps it intact.
+    let buf;
     try {
-      body = JSON.parse(body);
-    } catch {
-      return send(res, 400, { error: 'Body must be JSON.' });
+      buf = await readRaw(req, MAX_BODY_BYTES);
+    } catch (e) {
+      return send(res, e.status || 400, { error: e.message });
     }
+    const q = new URL(req.url || '/', 'http://localhost').searchParams;
+    body = {
+      image: 'data:image/jpeg;base64,' + buf.toString('base64'),
+      passcode: req.headers?.['x-passcode'],
+      tone: q.get('tone') ?? undefined,
+      format: q.get('format') ?? undefined,
+      context: q.get('context') ?? undefined,
+    };
+  } else {
+    body = req.body;
+    if (typeof body === 'string') {
+      if (body.length > MAX_BODY_BYTES) return send(res, 413, { error: 'Request too large (2 MB max).' });
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return send(res, 400, { error: 'Body must be JSON.' });
+      }
+    }
+    if (!body || typeof body !== 'object') return send(res, 400, { error: 'Body must be JSON.' });
   }
-  if (!body || typeof body !== 'object') return send(res, 400, { error: 'Body must be JSON.' });
 
   const apiKey = process.env.DEEPSEEK_API_KEY;
   const expected = process.env.APP_PASSCODE;
