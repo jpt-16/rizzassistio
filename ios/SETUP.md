@@ -36,6 +36,7 @@ send me the Xcode error text or a screenshot.
 - **Both targets > Info tab**: add **Privacy - Photo Library Usage Description** =
   `Reads your latest screenshot to suggest replies.`
 - **Both targets > Signing & Capabilities**: Automatically manage signing, Team = Personal Team.
+- If Xcode says "missing import of defining module 'Combine'": add `import Combine` at the top of `KeyboardModel.swift` (already in the repo copy).
 - If you get Swift concurrency errors: Build Settings > search **Swift Language Version** > set to **Swift 5**
   (for both targets).
 
