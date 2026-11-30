@@ -33,6 +33,7 @@ The app adds its own guards: `max_tokens` 400, 2 MB request cap, 1 MB image
 cap, 30 requests/hour/IP.
 
 - **One tap from any chat (iOS Shortcut):** see `docs/shortcut.md`.
+- **Native iOS keyboard (in progress):** see `ios/SETUP.md`.
 
 ## Run locally
 
