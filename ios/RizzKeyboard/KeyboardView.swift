@@ -1,100 +1,194 @@
 import SwiftUI
 import UIKit
 
+// Same palette as the app, redefined here because the keyboard is its own target.
+enum Theme {
+    static let bg = Color(red: 0.05, green: 0.05, blue: 0.07)
+    static let card = Color(red: 0.11, green: 0.11, blue: 0.15)
+    static let line = Color.white.opacity(0.08)
+    static let text = Color.white
+    static let sub = Color.white.opacity(0.6)
+    static let accentA = Color(red: 0.55, green: 0.36, blue: 1.0)
+    static let accentB = Color(red: 1.0, green: 0.30, blue: 0.62)
+    static let good = Color(red: 0.25, green: 0.85, blue: 0.55)
+    static let bad = Color(red: 1.0, green: 0.42, blue: 0.42)
+    static var gradient: LinearGradient {
+        LinearGradient(colors: [accentA, accentB], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
 struct KeyboardView: View {
     @ObservedObject var model: KeyboardModel
+    @State private var insertedID = ""
 
     var body: some View {
         VStack(spacing: 8) {
             toneRow
             content
             Spacer(minLength: 0)
-            Text(model.diagnostics)
-                .font(.system(size: 10))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            bottomRow
+            footer
         }
-        .padding(8)
-        .background(Color(.secondarySystemBackground))
+        .padding(10)
+        .background(Theme.bg)
     }
+
+    // MARK: Tone chips
 
     private var toneRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 ForEach(model.tones) { tone in
-                    Button(tone.label) { model.tone = tone.id }
-                        .font(.system(size: 14, weight: model.tone == tone.id ? .semibold : .regular))
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 32)
-                        .background(model.tone == tone.id ? Color.accentColor : Color(.systemBackground))
-                        .foregroundStyle(model.tone == tone.id ? Color.white : Color.primary)
-                        .clipShape(Capsule())
+                    Button {
+                        model.tone = tone.id
+                    } label: {
+                        Text(tone.label)
+                            .font(.system(size: 13, weight: model.tone == tone.id ? .bold : .medium, design: .rounded))
+                            .foregroundStyle(model.tone == tone.id ? Color.white : Theme.sub)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 30)
+                            .background(model.tone == tone.id ? AnyShapeStyle(Theme.gradient) : AnyShapeStyle(Color.white.opacity(0.08)))
+                            .clipShape(Capsule())
+                    }
                 }
             }
         }
     }
+
+    // MARK: Main area
 
     @ViewBuilder
     private var content: some View {
         switch model.phase {
         case .idle:
-            VStack(spacing: 8) {
-                Text("Take a screenshot of the chat, then tap:")
-                    .font(.system(size: 13)).foregroundStyle(.secondary)
-                Button("Get replies") { model.getReplies() }
-                    .buttonStyle(.borderedProminent)
-                Button("Use screenshot from clipboard") { model.getRepliesFromClipboard() }
-                    .font(.system(size: 13))
+            VStack(spacing: 10) {
+                Text("Screenshot the chat, then tap")
+                    .font(.system(size: 12))
+                    .foregroundStyle(Theme.sub)
+                Button { model.getReplies() } label: {
+                    Text("Read my screenshot")
+                        .font(.system(size: 17, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 16)
+                        .background(Theme.gradient)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                Button("Use clipboard image instead") { model.getRepliesFromClipboard() }
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(Theme.sub)
             }
+            .padding(.top, 6)
         case .loading(let message):
-            HStack(spacing: 8) {
-                ProgressView()
-                Text(message).font(.system(size: 14))
+            HStack(spacing: 10) {
+                ProgressView().tint(Color.white)
+                Text(message)
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Theme.text)
             }
-            .frame(maxWidth: .infinity, minHeight: 80)
+            .frame(maxWidth: .infinity, minHeight: 110)
         case .results(let response):
-            VStack(spacing: 6) {
-                Text(response.read)
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-                    .lineLimit(2)
-                ForEach(response.replies) { reply in
-                    Button {
-                        model.insert(reply.text)
-                    } label: {
-                        Text(reply.text)
-                            .font(.system(size: 15))
-                            .multilineTextAlignment(.leading)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 10).padding(.vertical, 8)
-                            .background(Color(.systemBackground))
-                            .foregroundStyle(Color.primary)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
+            ScrollView(showsIndicators: false) {
+                VStack(spacing: 8) {
+                    Text(response.read)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Theme.sub)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ForEach(response.replies) { reply in
+                        replyKey(reply)
                     }
                 }
             }
         case .failed(let message):
-            VStack(spacing: 8) {
+            VStack(spacing: 10) {
                 Text(message)
-                    .font(.system(size: 13)).foregroundStyle(.red)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.bad)
                     .multilineTextAlignment(.center)
-                HStack {
-                    Button("Try again") { model.getReplies() }
-                    Button("Use clipboard") { model.getRepliesFromClipboard() }
+                HStack(spacing: 10) {
+                    pill("Try again") { model.getReplies() }
+                    pill("Use clipboard") { model.getRepliesFromClipboard() }
                 }
-                .font(.system(size: 13))
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private func replyKey(_ reply: Reply) -> some View {
+        Button {
+            model.insert(reply.text)
+            insertedID = reply.id
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(reply.label.uppercased())
+                        .font(.system(size: 10, weight: .heavy))
+                        .tracking(1)
+                        .foregroundStyle(Theme.accentB)
+                    Spacer()
+                    if insertedID == reply.id {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(Theme.good)
+                    }
+                }
+                Text(reply.text)
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Theme.text)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(Theme.card)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Theme.line, lineWidth: 1))
+        }
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        VStack(spacing: 4) {
+            Button { model.refreshDiagnostics() } label: {
+                Text(model.diagnostics)
+                    .font(.system(size: 9))
+                    .foregroundStyle(Theme.sub.opacity(0.7))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+            HStack(spacing: 8) {
+                Button { model.switchKeyboard() } label: {
+                    Image(systemName: "globe")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 46, height: 38)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+                pill("Different ones") { model.different() }
+                Spacer(minLength: 0)
+                Button { model.delete() } label: {
+                    Image(systemName: "delete.left")
+                        .font(.system(size: 18))
+                        .foregroundStyle(Theme.text)
+                        .frame(width: 46, height: 38)
+                        .background(Color.white.opacity(0.08))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
             }
         }
     }
 
-    private var bottomRow: some View {
-        HStack(spacing: 8) {
-            Button { model.switchKeyboard() } label: { Image(systemName: "globe").frame(width: 44, height: 36) }
-            Button("Different") { model.different() }.font(.system(size: 14))
-            Spacer()
-            Button("Refresh") { model.refreshDiagnostics() }.font(.system(size: 12))
-            Button { model.delete() } label: { Image(systemName: "delete.left").frame(width: 44, height: 36) }
+    private func pill(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 38)
+                .background(Color.white.opacity(0.08))
+                .clipShape(Capsule())
+                .overlay(Capsule().stroke(Theme.accentA.opacity(0.7), lineWidth: 1))
         }
     }
 }
