@@ -18,6 +18,7 @@ final class KeyboardViewController: UIInputViewController {
         let host = UIHostingController(rootView: KeyboardView(model: model))
         host.view.translatesAutoresizingMaskIntoConstraints = false
         host.view.backgroundColor = .clear
+        host.safeAreaRegions = [] // keep the SwiftUI layout inside the keyboard frame
         addChild(host)
         view.addSubview(host.view)
         NSLayoutConstraint.activate([
@@ -28,7 +29,7 @@ final class KeyboardViewController: UIInputViewController {
         ])
         host.didMove(toParent: self)
 
-        let height = view.heightAnchor.constraint(equalToConstant: 330)
+        let height = view.heightAnchor.constraint(equalToConstant: 280)
         height.priority = .defaultHigh
         height.isActive = true
     }
